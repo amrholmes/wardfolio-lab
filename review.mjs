@@ -8,11 +8,23 @@ function terms(value) {
 
 export function findEvidence(evidence, question) {
   const words = new Set(terms(question));
+  const analytes = [
+    ['White blood cells', /\b(?:WBCs?|white (?:blood )?cells?)\b/i],
+    ['C-reactive protein', /\b(?:CRP|C[ -]reactive protein)\b/i],
+    ['Hemoglobin', /\b(?:Hb|Hgb|ha?emoglobin)\b/i],
+    ['MCV', /\b(?:MCV|mean corpuscular volume)\b/i],
+    ['Creatinine', /\b(?:Cr|creatinine)\b/i],
+  ];
+  const requestedLabs = new Set(analytes.filter(([, pattern]) => pattern.test(question)).map(([label]) => label));
   const reportQuestion = /\b(imaging|radiology|report|reports|radiograph|radiographs|x[ -]?ray)\b/i.test(question);
   const labsQuestion = /\b(lab|labs|trend|trends|investigations)\b/i.test(question);
   return evidence.map(item => {
+    if (requestedLabs.size && !requestedLabs.has(item.label) && !(reportQuestion && item.type === 'report')) {
+      return { item, score: 0 };
+    }
     const content = new Set(terms(`${item.label} ${item.text} ${item.source}`));
     let score = [...words].filter(word => content.has(word)).length;
+    if (item.type === 'lab' && requestedLabs.has(item.label)) score += 6;
     if (item.type === 'report' && reportQuestion) score += 3;
     if (item.type === 'lab' && labsQuestion) score += 3;
     return { item, score };
