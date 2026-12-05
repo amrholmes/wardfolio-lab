@@ -1,0 +1,80 @@
+import { createServer } from 'node:http';
+import { readFile } from 'node:fs/promises';
+import { pathToFileURL } from 'node:url';
+import { reviewQuestion } from './review.mjs';
+
+const loopback = '127.0.0.1';
+const model = 'medgemma-2-e4b';
+const assets = new Map([
+  ['/', ['index.html', 'text/html; charset=utf-8']],
+  ['/styles.css', ['styles.css', 'text/css; charset=utf-8']],
+  ['/app.mjs', ['app.mjs', 'text/javascript; charset=utf-8']],
+  ['/cases.mjs', ['cases.mjs', 'text/javascript; charset=utf-8']],
+]);
+
+function headers(response) {
+  response.setHeader('Cache-Control', 'no-store');
+  response.setHeader('X-Content-Type-Options', 'nosniff');
+  response.setHeader('Referrer-Policy', 'no-referrer');
+  response.setHeader('Content-Security-Policy', "default-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'");
+}
+
+function json(response, status, payload) {
+  response.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' });
+  response.end(JSON.stringify(payload));
+}
+
+async function parseBody(request) {
+  let size = 0;
+  const chunks = [];
+  for await (const chunk of request) {
+    size += chunk.length;
+    if (size > 4096) return null;
+    chunks.push(chunk);
+  }
+  try {
+    return JSON.parse(Buffer.concat(chunks).toString('utf8'));
+  } catch {
+    return null;
+  }
+}
+
+export function createAppServer({ modelPort, fetchRequest = fetch } = {}) {
+  const endpointPort = Number(modelPort);
+  if (modelPort !== undefined && (!Number.isInteger(endpointPort) || endpointPort < 1 || endpointPort > 65535)) {
+    throw new Error('MEDGEMMA_PORT must be a local TCP port from 1 to 65535');
+  }
+  const endpoint = modelPort === undefined ? undefined : `http://${loopback}:${endpointPort}/v1/chat/completions`;
+  return createServer(async (request, response) => {
+    headers(response);
+    const actualHost = `${loopback}:${request.socket.localPort}`;
+    if (request.headers.host !== actualHost) return json(response, 403, { error: 'Open the workspace at its 127.0.0.1 address.' });
+    const path = request.url.split('?')[0];
+    if (path === '/api/review' && request.method === 'POST') {
+      if (request.headers.origin !== `http://${actualHost}`) return json(response, 403, { error: 'Request from an unrecognized origin.' });
+      if (request.headers['content-type']?.split(';')[0] !== 'application/json') return json(response, 415, { error: 'Expected JSON.' });
+      const body = await parseBody(request);
+      if (!body) return json(response, 400, { error: 'Expected a small JSON object.' });
+      const result = await reviewQuestion(body.caseId, body.question, { endpoint, model }, fetchRequest);
+      return result ? json(response, 200, result) : json(response, 400, { error: 'Select a sample case and enter a question of up to 500 characters.' });
+    }
+    if (request.method === 'GET' && path === '/api/status') return json(response, 200, { modelConfigured: Boolean(endpoint) });
+
+    const asset = assets.get(path);
+    if (!asset || request.method !== 'GET') return json(response, 404, { error: 'Page not found.' });
+    try {
+      const content = await readFile(new URL(`./public/${asset[0]}`, import.meta.url));
+      response.writeHead(200, { 'Content-Type': asset[1] });
+      response.end(content);
+    } catch {
+      json(response, 500, { error: 'Asset could not be loaded.' });
+    }
+  });
+}
+
+if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
+  const port = Number(process.env.WARDFOLIO_PORT ?? '4160');
+  createAppServer({ modelPort: process.env.MEDGEMMA_PORT }).listen(port, loopback, () => {
+    console.log(`Wardfolio Lab is running at http://${loopback}:${port}`);
+  });
+}
