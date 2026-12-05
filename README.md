@@ -21,7 +21,14 @@ Open [127.0.0.1:4160](http://127.0.0.1:4160) in a browser. The app has no npm de
 
 ## Optional local MedGemma 2
 
-Follow [Google’s LiteRT-LM guide](https://developers.google.com/edge/litert-lm/models/medgemma-2) to obtain the E4B weights under Google’s model terms and start its local OpenAI-compatible server. Use `medgemma-2-e4b` as the imported model alias, matching Google’s example.
+Download the 4.69 GB `medgemma-2-e4b-it.litertlm` file after accepting the [model terms on Hugging Face](https://huggingface.co/litert-community/medgemma-2-e4b-it-litert-lm). Install LiteRT-LM 0.20.1 using [Google’s instructions](https://developers.google.com/edge/litert-lm/models/medgemma-2). From the Wardfolio folder, import the downloaded file once and start the model server.
+
+```powershell
+litert-lm import "$env:USERPROFILE\Downloads\medgemma-2-e4b-it.litertlm" medgemma-2-e4b
+litert-lm serve --config medgemma-cpu.json
+```
+
+The included profile uses two CPU threads for text inference and a 2,048-token context. The runtime loads the model on the first question. Stop the model server with Ctrl+C in its terminal to release its memory. In a second terminal in the Wardfolio folder, run:
 
 ```powershell
 $env:MEDGEMMA_PORT = '9379'
@@ -29,6 +36,10 @@ npm.cmd start
 ```
 
 The app makes requests only to `127.0.0.1` on that port. It sends the sample case excerpts and the discussion question. The model may select up to six existing source IDs. The app verifies those IDs and renders the original excerpts. If the request fails or the response cannot be validated, the app labels the fallback to keyword search.
+
+With the model server running, use `node scripts/check-medgemma.mjs` to test the full review route. The check requires the local model to select the two dated C-reactive protein results from the fictional persistent cough case. A keyword fallback or an incorrect citation fails the check.
+
+On December 5, 2026, the E4B model passed this check on Windows with LiteRT-LM 0.20.1 and the included CPU profile. It selected the records for 42 and 18 mg/L. The first request took 28.6 seconds. Repeating it through the running app took 27.0 seconds. The model server peaked at 3.60 GB of resident memory across these requests. This measures one synthetic retrieval task on one computer.
 
 ## Project status
 
