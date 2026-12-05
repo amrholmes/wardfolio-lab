@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Wardfolio Lab</title>
+  <link href="/styles.css" rel="stylesheet">
+  <script type="module" src="/app.mjs"></script>
+</head>
+<body>
+  <a class="skip" href="#content">Skip to case</a>
+  <div class="layout">
+    <aside class="sidebar" aria-label="Workspace navigation">
+      <div class="brand"><span class="brand-mark" aria-hidden="true">✚</span><span>Wardfolio <em>Lab</em><small>Clinical case workspace</small></span></div>
+      <div class="nav-label">Workspace</div>
+      <nav id="navigation" class="nav"></nav>
+      <div class="nav-label cases-label">Sample cases</div>
+      <div id="cases" class="case-list"></div>
+      <div class="sidebar-footer"><span class="status-dot" aria-hidden="true"></span> Local workspace</div>
+    </aside>
+    <main id="content" tabindex="-1">
+      <header class="topbar"><span>General medicine <span aria-hidden="true">/</span> Case review</span><span class="pill">Synthetic cases only</span></header>
+      <div class="workspace">
+        <header id="case-header" class="case-header"></header>
+        <div id="panel" class="panel"></div>
+      </div>
+    </main>
+  </div>
+</body>
+</html>
