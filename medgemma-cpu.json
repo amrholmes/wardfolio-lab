@@ -1,0 +1,10 @@
+{
+  "models": {
+    "medgemma-2-e4b": {
+      "backend": "cpu",
+      "cpu_thread_count": 2,
+      "max_num_tokens": 2048,
+      "thinking": false
+    }
+  }
+}
