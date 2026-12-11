@@ -1,0 +1,47 @@
+// Compares source selection by keyword search, Grok and local MedGemma on the fixed question set.
+// Keyword search always runs. Grok runs when XAI_API_KEY is set; MedGemma runs when MEDGEMMA_PORT is set.
+// Usage: node scripts/compare-models.mjs [--json results.json]
+import { writeFile } from 'node:fs/promises';
+import { cases, evidenceFor } from '../public/cases.mjs';
+import { findEvidence, selectWithModel } from '../review.mjs';
+import { resolveModel } from '../server.mjs';
+import { questions } from '../eval/questions.mjs';
+import { scoreSelection, summarize } from '../eval/score.mjs';
+
+const runners = [{ name: 'Keyword search', select: async (evidence, question) => findEvidence(evidence, question) }];
+if (process.env.XAI_API_KEY) {
+  const config = resolveModel({ grokApiKey: process.env.XAI_API_KEY, grokModel: process.env.GROK_MODEL, preferred: 'grok' });
+  runners.push({ name: `Grok (${config.model})`, select: (evidence, question) => selectWithModel(evidence, question, config) });
+}
+if (process.env.MEDGEMMA_PORT) {
+  const config = resolveModel({ modelPort: process.env.MEDGEMMA_PORT, preferred: 'medgemma' });
+  runners.push({ name: `MedGemma (${config.model})`, select: (evidence, question) => selectWithModel(evidence, question, config) });
+}
+
+const report = [];
+for (const runner of runners) {
+  const rows = [];
+  for (const item of questions) {
+    const evidence = evidenceFor(cases.find(record => record.id === item.caseId));
+    const start = performance.now();
+    try {
+      const selected = (await runner.select(evidence, item.question)).map(source => source.id);
+      rows.push({ ...item, selected, seconds: (performance.now() - start) / 1000, score: scoreSelection(item.expected, selected) });
+    } catch (error) {
+      rows.push({ ...item, selected: [], seconds: (performance.now() - start) / 1000, error: error.message, score: scoreSelection(item.expected, []) });
+    }
+  }
+  report.push({ runner: runner.name, summary: summarize(rows), rows });
+}
+
+console.log('| Method | Exact match | Mean F1 | Failed requests | Median seconds |');
+console.log('|---|---|---|---|---|');
+for (const { runner, summary } of report) {
+  const median = summary.medianSeconds === null ? 'n/a' : summary.medianSeconds.toFixed(2);
+  console.log(`| ${runner} | ${summary.exact}/${summary.questions} | ${summary.meanF1.toFixed(2)} | ${summary.failures} | ${median} |`);
+}
+if (runners.length === 1) console.log('\nSet XAI_API_KEY (and optionally MEDGEMMA_PORT) to add model results.');
+const jsonIndex = process.argv.indexOf('--json');
+if (jsonIndex > -1 && process.argv[jsonIndex + 1]) {
+  await writeFile(process.argv[jsonIndex + 1], `${JSON.stringify({ date: new Date().toISOString(), report }, null, 2)}\n`);
+}

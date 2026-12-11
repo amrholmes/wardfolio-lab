@@ -2,6 +2,14 @@
 
 Wardfolio Lab is a local prototype for reviewing fictional general medicine cases. It brings lab trends, signed-report excerpts, case discussion, medication documentation practice, and follow-up into one workspace.
 
+**Built with Grok.** In Case discussion, Grok reads a question about the record and chooses which source excerpts answer it. Grok never writes clinical text: it returns source IDs, the app checks every ID against the record, and the page shows only the original excerpts. The same contract runs on a local MedGemma 2 model, so the two can be compared on identical questions.
+
+| Answer source | Where it runs | What leaves the computer |
+|---|---|---|
+| Keyword search (default) | In the app | Nothing |
+| Grok | xAI API | The question and the synthetic case excerpts |
+| MedGemma 2 E4B | Your computer, via LiteRT-LM | Nothing |
+
 ## Run the app
 
 Install [Node.js 22 or later](https://nodejs.org/), then run these commands in this folder.
@@ -16,8 +24,49 @@ Open [127.0.0.1:4160](http://127.0.0.1:4160) in a browser. The app has no npm de
 
 1. Open **Investigations**, filter by analyte, and open a source excerpt. The values, flags, units, and ranges come from the synthetic fixture.
 2. Open **Radiology reports** to compare the original impressions and review any documented follow-up.
-3. Open **Case discussion** and ask about the record. The default demo retrieves source excerpts by keyword. The optional MedGemma adapter selects which source excerpts to display.
+3. Open **Case discussion** and ask about the record. The default demo retrieves source excerpts by keyword. The optional Grok or MedGemma adapter selects which source excerpts to display.
 4. Check off a follow-up item, document a fictional medication draft, or save a learning point. These entries are kept in the current browser and scoped to the selected case. Use only fictional information.
+
+## Use Grok for case discussion
+
+Create an API key in the [xAI Console](https://console.x.ai) and start the app with it. The key stays on the server: the browser never receives it, and `/api/status` reports only the provider and model name.
+
+```powershell
+$env:XAI_API_KEY = 'xai-...'
+npm.cmd start
+```
+
+On macOS or Linux, run `XAI_API_KEY=xai-... npm start`. The app uses `grok-4.7` by default. Set `GROK_MODEL` to try another Grok model.
+
+With Grok configured, each discussion question sends one request to `https://api.x.ai/v1/chat/completions`. The request contains the question and the excerpts of the selected built-in case, which are all fictional. Grok may return up to six source IDs. Any other output, an unknown ID, or a failed request makes the app fall back to keyword search and label the fallback. Do not enter real patient information: with Grok enabled, questions leave your computer.
+
+Check the full route with your key:
+
+```sh
+node scripts/check-grok.mjs
+```
+
+The check passes only when Grok selects the two dated C-reactive protein results (42 and 18 mg/L) from the fictional persistent cough case.
+
+If both `XAI_API_KEY` and `MEDGEMMA_PORT` are set, the local model is used unless `WARDFOLIO_MODEL=grok`.
+
+## Compare Grok, MedGemma and keyword search
+
+`eval/questions.mjs` holds 12 fixed questions about the two synthetic cases, each with the source IDs a correct answer cites. Five are paraphrased so that they share no keyword with the right source (for example, "Are the red cells smaller than normal?" for the MCV results), and two ask about records that do not exist and should return nothing.
+
+```sh
+node scripts/compare-models.mjs --json results.json
+```
+
+Keyword search always runs. Grok runs when `XAI_API_KEY` is set, and MedGemma runs when `MEDGEMMA_PORT` is set. The script prints exact matches, mean F1 over the cited source IDs, failed requests, and median latency for each method.
+
+| Method | Exact match | Mean F1 | Failed requests | Median seconds |
+|---|---|---|---|---|
+| Keyword search | 6/12 | 0.65 | 0 | 0.00 |
+| Grok | not yet run | | | |
+| MedGemma 2 E4B | not yet run | | | |
+
+Twelve questions over two cases is a small test set. Treat the table as a smoke test of the selection contract, not as a measure of clinical accuracy.
 
 ## Optional local MedGemma 2
 
@@ -35,7 +84,7 @@ $env:MEDGEMMA_PORT = '9379'
 npm.cmd start
 ```
 
-The app makes requests only to `127.0.0.1` on that port. It sends the sample case excerpts and the discussion question. The model may select up to six existing source IDs. The app verifies those IDs and renders the original excerpts. If the request fails or the response cannot be validated, the app labels the fallback to keyword search.
+In this mode the app makes model requests only to `127.0.0.1` on that port. It sends the sample case excerpts and the discussion question. The model may select up to six existing source IDs. The app verifies those IDs and renders the original excerpts. If the request fails or the response cannot be validated, the app labels the fallback to keyword search.
 
 With the model server running, use `node scripts/check-medgemma.mjs` to test the full review route. The check requires the local model to select the two dated C-reactive protein results from the fictional persistent cough case. A keyword fallback or an incorrect citation fails the check.
 
@@ -43,9 +92,9 @@ On December 5, 2026, the E4B model passed this check on Windows with LiteRT-LM 0
 
 ## Project status
 
-This prototype uses two built-in synthetic cases. Its medication form records manually entered text for practice. Upcoming work includes document import, evaluation on more synthetic cases, image viewing, and validation of any future clinical or medication-checking workflow. Use the prototype only for software development and education. The repository contains application code and synthetic case fixtures. MedGemma weights are obtained separately under Google’s [HAI-DEF terms](https://developers.google.com/health-ai-developer-foundations/terms).
+This prototype uses two built-in synthetic cases and supports Grok and local MedGemma for source selection. Its medication form records manually entered text for practice. Upcoming work includes document import, a larger synthetic evaluation set, image viewing, and validation of any future clinical or medication-checking workflow. Use the prototype only for software development and education. The repository contains application code and synthetic case fixtures. MedGemma weights are obtained separately under Google’s [HAI-DEF terms](https://developers.google.com/health-ai-developer-foundations/terms).
 
-Run the automated checks with `npm test` or `node --test`. The MedGemma tests use a simulated local response and verify the output contract and fallback.
+Run the automated checks with `npm test` or `node --test`. The Grok and MedGemma tests use simulated model responses and verify the request, the output contract, the fallback, and that the API key is never sent to the browser. They make no network requests.
 
 ## License
 
