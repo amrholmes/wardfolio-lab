@@ -24,6 +24,8 @@ export function findEvidence(evidence, question) {
     ['Hemoglobin', /\b(?:Hb|Hgb|ha?emoglobin)\b/i],
     ['MCV', /\b(?:MCV|mean corpuscular volume)\b/i],
     ['Creatinine', /\b(?:Cr|creatinine)\b/i],
+    ['Sodium', /\b(?:Na|sodium)\b/i],
+    ['Potassium', /\bpotassium\b|\bK\+/i],
   ];
   const requestedLabs = new Set(analytes.filter(([, pattern]) => pattern.test(question)).map(([label]) => label));
   const reportQuestion = /\b(imaging|radiology|report|reports|radiograph|radiographs|x[ -]?ray)\b/i.test(question);

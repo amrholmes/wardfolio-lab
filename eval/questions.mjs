@@ -14,4 +14,9 @@ export const questions = [
   { caseId: 'WF-002', question: 'What did the referral letter ask for?', expected: ['N1'], kind: 'paraphrase' },
   { caseId: 'WF-002', question: 'Are there any thyroid function results?', expected: [], kind: 'absent' },
   { caseId: 'WF-002', question: 'Is the anaemia getting worse?', expected: ['L1', 'L3'], kind: 'paraphrase' },
+  { caseId: 'WF-003', question: 'How has the sodium changed since admission?', expected: ['L1', 'L3'], kind: 'direct' },
+  { caseId: 'WF-003', question: 'Was the potassium low at any point?', expected: ['L2', 'L4'], kind: 'direct' },
+  { caseId: 'WF-003', question: 'Did the brain scan show a bleed?', expected: ['R1'], kind: 'paraphrase' },
+  { caseId: 'WF-003', question: 'Which water tablet was the patient taking before admission?', expected: ['N1'], kind: 'paraphrase' },
+  { caseId: 'WF-003', question: 'Is there a lumbar puncture result?', expected: [], kind: 'absent' },
 ];

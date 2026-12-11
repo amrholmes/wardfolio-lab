@@ -31,6 +31,20 @@ export const cases = [
     ],
     tasks: ['Review the repeat blood count', 'Confirm which outside records are available'],
   },
+  {
+    id: 'WF-003', title: 'Confusion and low sodium', age: '72-year-old adult', setting: 'General medicine', date: '2026-11-28',
+    note: 'Fictional admission for new confusion. A thiazide diuretic was started six weeks earlier. The team asks for a review of sodium and potassium trends and the head imaging report.',
+    labs: [
+      { name: 'Sodium', value: '131', unit: 'mmol/L', range: '135–145', date: '2026-11-28', flag: 'Low', source: 'Day 3 chemistry, p. 1' },
+      { name: 'Potassium', value: '3.6', unit: 'mmol/L', range: '3.5–5.1', date: '2026-11-28', flag: 'In range', source: 'Day 3 chemistry, p. 1' },
+      { name: 'Sodium', value: '124', unit: 'mmol/L', range: '135–145', date: '2026-11-26', flag: 'Low', source: 'Admission chemistry, p. 1' },
+      { name: 'Potassium', value: '3.1', unit: 'mmol/L', range: '3.5–5.1', date: '2026-11-26', flag: 'Low', source: 'Admission chemistry, p. 1' },
+    ],
+    reports: [
+      { title: 'CT head without contrast', date: '2026-11-26', source: 'Admission radiology report, p. 1', impression: 'No acute intracranial haemorrhage or territorial infarct described. Age-related volume loss.' },
+    ],
+    tasks: ['Review the sodium trend', 'Document the diuretic history in the medication draft'],
+  },
 ];
 
 export function evidenceFor(record) {

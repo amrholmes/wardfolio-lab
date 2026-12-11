@@ -4,6 +4,10 @@ Wardfolio Lab is a local prototype for reviewing fictional general medicine case
 
 **Built with Grok.** In Case discussion, Grok reads a question about the record and chooses which source excerpts answer it. Grok never writes clinical text: it returns source IDs, the app checks every ID against the record, and the page shows only the original excerpts. The same contract runs on a local MedGemma 2 model, so the two can be compared on identical questions.
 
+![Case discussion showing two cited C-reactive protein results from the fictional persistent cough case](docs/case-discussion.png)
+
+*Case discussion in keyword mode. With Grok configured, the same view shows the sources Grok selected.*
+
 | Answer source | Where it runs | What leaves the computer |
 |---|---|---|
 | Keyword search (default) | In the app | Nothing |
@@ -52,7 +56,7 @@ If both `XAI_API_KEY` and `MEDGEMMA_PORT` are set, the local model is used unles
 
 ## Compare Grok, MedGemma and keyword search
 
-`eval/questions.mjs` holds 12 fixed questions about the two synthetic cases, each with the source IDs a correct answer cites. Five are paraphrased so that they share no keyword with the right source (for example, "Are the red cells smaller than normal?" for the MCV results), and two ask about records that do not exist and should return nothing.
+`eval/questions.mjs` holds 17 fixed questions about the three synthetic cases, each with the source IDs a correct answer cites. Seven are paraphrased so that they share no keyword with the right source (for example, "Are the red cells smaller than normal?" for the MCV results, or "Which water tablet was the patient taking?" for a note that names a thiazide diuretic), and three ask about records that do not exist and should return nothing.
 
 ```sh
 node scripts/compare-models.mjs --json results.json
@@ -62,11 +66,11 @@ Keyword search always runs. Grok runs when `XAI_API_KEY` is set, and MedGemma ru
 
 | Method | Exact match | Mean F1 | Failed requests | Median seconds |
 |---|---|---|---|---|
-| Keyword search | 6/12 | 0.65 | 0 | 0.00 |
+| Keyword search | 9/17 | 0.66 | 0 | 0.00 |
 | Grok | not yet run | | | |
 | MedGemma 2 E4B | not yet run | | | |
 
-Twelve questions over two cases is a small test set. Treat the table as a smoke test of the selection contract, not as a measure of clinical accuracy.
+Seventeen questions over three cases is a small test set. Treat the table as a smoke test of the selection contract, not as a measure of clinical accuracy.
 
 ## Optional local MedGemma 2
 
@@ -92,7 +96,7 @@ On December 5, 2026, the E4B model passed this check on Windows with LiteRT-LM 0
 
 ## Project status
 
-This prototype uses two built-in synthetic cases and supports Grok and local MedGemma for source selection. Its medication form records manually entered text for practice. Upcoming work includes document import, a larger synthetic evaluation set, image viewing, and validation of any future clinical or medication-checking workflow. Use the prototype only for software development and education. The repository contains application code and synthetic case fixtures. MedGemma weights are obtained separately under Google’s [HAI-DEF terms](https://developers.google.com/health-ai-developer-foundations/terms).
+This prototype uses three built-in synthetic cases and supports Grok and local MedGemma for source selection. Its medication form records manually entered text for practice. Upcoming work includes document import, a larger synthetic evaluation set, image viewing, and validation of any future clinical or medication-checking workflow. Use the prototype only for software development and education. The repository contains application code and synthetic case fixtures. MedGemma weights are obtained separately under Google’s [HAI-DEF terms](https://developers.google.com/health-ai-developer-foundations/terms).
 
 Run the automated checks with `npm test` or `node --test`. The Grok and MedGemma tests use simulated model responses and verify the request, the output contract, the fallback, and that the API key is never sent to the browser. They make no network requests.
 
