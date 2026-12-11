@@ -13,6 +13,7 @@ const dates = new Intl.DateTimeFormat('en', { dateStyle: 'medium', timeZone: 'UT
 let current = cases[0];
 let tab = 'overview';
 let modelConfigured = false;
+let modelLabel = '';
 let requestVersion = 0;
 let storageAvailable = true;
 let saved = {};
@@ -103,7 +104,7 @@ function reports() {
 function discussion() {
   const prompts = ['Compare the radiology reports', 'Show the lab trends', 'What follow-up is recorded?'];
   return `<section class="card narrow">${heading('Case discussion', 'Find source passages in this fictional record.')}
-    <p class="mode"><span class="status-dot" aria-hidden="true"></span><span id="review-mode">${modelConfigured ? 'Local MedGemma configured' : 'Demo source search'}</span></p>
+    <p class="mode"><span class="status-dot" aria-hidden="true"></span><span id="review-mode">${modelConfigured ? `${h(modelLabel)} configured` : 'Demo source search'}</span></p>
     <form id="review-form"><label for="question">Ask about the case</label><textarea id="question" name="question" maxlength="500" required rows="3" placeholder="What changed between the two reports?"></textarea>
     <div class="suggestions">${prompts.map(prompt => `<button type="button" data-prompt="${h(prompt)}">${h(prompt)}</button>`).join('')}</div>
     <button class="button primary" type="submit">Find evidence</button></form>
@@ -218,7 +219,12 @@ panel.addEventListener('submit', async event => {
     if (!response.ok) throw new Error('Search failed');
     const result = await response.json();
     if (version !== requestVersion) return;
-    const labels = { medgemma: 'Sources selected by local MedGemma', fallback: 'Local MedGemma unavailable. Showing demo source search.', demo: 'Demo source search' };
+    const labels = {
+      medgemma: 'Sources selected by local MedGemma',
+      grok: 'Sources selected by Grok',
+      fallback: `${result.provider === 'grok' ? 'Grok' : 'Local MedGemma'} unavailable or returned an invalid citation. Showing demo source search.`,
+      demo: 'Demo source search',
+    };
     results.innerHTML = `<h3>${labels[result.mode]}</h3>${result.evidence.length
       ? result.evidence.map(evidenceCard).join('')
       : '<p>No matching source passage. Try an analyte name or ask about the radiology reports.</p>'}`;
@@ -230,6 +236,7 @@ panel.addEventListener('submit', async event => {
 render();
 fetch('/api/status').then(response => response.json()).then(status => {
   modelConfigured = status.modelConfigured;
+  modelLabel = status.label ?? '';
   const mode = document.querySelector('#review-mode');
-  if (mode && modelConfigured) mode.textContent = 'Local MedGemma configured';
+  if (mode && modelConfigured) mode.textContent = `${modelLabel} configured`;
 }).catch(() => {});

@@ -4,9 +4,14 @@
   "private": true,
   "type": "module",
   "license": "MIT",
-  "engines": { "node": ">=22" },
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "start": "node server.mjs",
-    "test": "node --test"
-  }
+    "test": "node --test",
+    "check:grok": "node scripts/check-grok.mjs",
+    "compare": "node scripts/compare-models.mjs"
+  },
+  "description": "Synthetic general medicine case workspace where Grok selects cited source excerpts"
 }

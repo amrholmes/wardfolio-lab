@@ -1,10 +1,12 @@
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
-import { reviewQuestion } from './review.mjs';
+import { providers, reviewQuestion } from './review.mjs';
 
 const loopback = '127.0.0.1';
-const model = 'medgemma-2-e4b';
+const medgemmaModel = 'medgemma-2-e4b';
+export const grokEndpoint = 'https://api.x.ai/v1/chat/completions';
+export const defaultGrokModel = 'grok-4.7';
 const assets = new Map([
   ['/', ['index.html', 'text/html; charset=utf-8']],
   ['/styles.css', ['styles.css', 'text/css; charset=utf-8']],
@@ -39,12 +41,26 @@ async function parseBody(request) {
   }
 }
 
-export function createAppServer({ modelPort, fetchRequest = fetch } = {}) {
-  const endpointPort = Number(modelPort);
-  if (modelPort !== undefined && (!Number.isInteger(endpointPort) || endpointPort < 1 || endpointPort > 65535)) {
-    throw new Error('MEDGEMMA_PORT must be a local TCP port from 1 to 65535');
+// Chooses the model behind Case discussion. Nothing is sent to a model unless one is configured.
+// MEDGEMMA_PORT selects the local model; XAI_API_KEY selects Grok. If both are set,
+// WARDFOLIO_MODEL=grok or WARDFOLIO_MODEL=medgemma decides.
+export function resolveModel({ modelPort, grokApiKey, grokModel, preferred } = {}) {
+  if (preferred !== undefined && !(preferred in providers)) throw new Error('WARDFOLIO_MODEL must be grok or medgemma');
+  const choice = preferred ?? (modelPort !== undefined ? 'medgemma' : grokApiKey ? 'grok' : undefined);
+  if (choice === 'medgemma') {
+    const port = Number(modelPort ?? '9379');
+    if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('MEDGEMMA_PORT must be a local TCP port from 1 to 65535');
+    return { provider: 'medgemma', endpoint: `http://${loopback}:${port}/v1/chat/completions`, model: medgemmaModel };
   }
-  const endpoint = modelPort === undefined ? undefined : `http://${loopback}:${endpointPort}/v1/chat/completions`;
+  if (choice === 'grok') {
+    if (!grokApiKey) throw new Error('Set XAI_API_KEY to use Grok');
+    return { provider: 'grok', endpoint: grokEndpoint, model: grokModel || defaultGrokModel, apiKey: grokApiKey };
+  }
+  return {};
+}
+
+export function createAppServer({ modelPort, grokApiKey, grokModel, preferred, fetchRequest = fetch } = {}) {
+  const config = resolveModel({ modelPort, grokApiKey, grokModel, preferred });
   return createServer(async (request, response) => {
     headers(response);
     const actualHost = `${loopback}:${request.socket.localPort}`;
@@ -55,10 +71,15 @@ export function createAppServer({ modelPort, fetchRequest = fetch } = {}) {
       if (request.headers['content-type']?.split(';')[0] !== 'application/json') return json(response, 415, { error: 'Expected JSON.' });
       const body = await parseBody(request);
       if (!body) return json(response, 400, { error: 'Expected a small JSON object.' });
-      const result = await reviewQuestion(body.caseId, body.question, { endpoint, model }, fetchRequest);
+      const result = await reviewQuestion(body.caseId, body.question, config, fetchRequest);
       return result ? json(response, 200, result) : json(response, 400, { error: 'Select a sample case and enter a question of up to 500 characters.' });
     }
-    if (request.method === 'GET' && path === '/api/status') return json(response, 200, { modelConfigured: Boolean(endpoint) });
+    if (request.method === 'GET' && path === '/api/status') return json(response, 200, {
+      modelConfigured: Boolean(config.endpoint),
+      provider: config.provider ?? null,
+      label: config.provider ? providers[config.provider].label : null,
+      model: config.model ?? null,
+    });
 
     const asset = assets.get(path);
     if (!asset || request.method !== 'GET') return json(response, 404, { error: 'Page not found.' });
@@ -74,7 +95,13 @@ export function createAppServer({ modelPort, fetchRequest = fetch } = {}) {
 
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
   const port = Number(process.env.WARDFOLIO_PORT ?? '4160');
-  createAppServer({ modelPort: process.env.MEDGEMMA_PORT }).listen(port, loopback, () => {
+  const app = createAppServer({
+    modelPort: process.env.MEDGEMMA_PORT,
+    grokApiKey: process.env.XAI_API_KEY,
+    grokModel: process.env.GROK_MODEL,
+    preferred: process.env.WARDFOLIO_MODEL || undefined,
+  });
+  app.listen(port, loopback, () => {
     console.log(`Wardfolio Lab is running at http://${loopback}:${port}`);
   });
 }
