@@ -4,6 +4,10 @@ Wardfolio Lab is a local prototype for reviewing fictional general medicine case
 
 **Built with Grok.** In Case discussion, Grok reads a question about the record and chooses which source excerpts answer it. Grok never writes clinical text: it returns source IDs, the app checks every ID against the record, and the page shows only the original excerpts. The same contract runs on a local MedGemma 2 model, so the two can be compared on identical questions.
 
+![Case discussion showing two cited C-reactive protein results from the fictional persistent cough case](docs/case-discussion.png)
+
+*Case discussion in keyword mode. With Grok configured, the same view shows the sources Grok selected.*
+
 | Answer source | Where it runs | What leaves the computer |
 |---|---|---|
 | Keyword search (default) | In the app | Nothing |
