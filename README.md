@@ -1,5 +1,9 @@
 # Wardfolio Lab
 
+
+
+[![Tests](https://github.com/amrholmes/wardfolio-lab/actions/workflows/test.yml/badge.svg)](https://github.com/amrholmes/wardfolio-lab/actions/workflows/test.yml) ![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg) ![Node >= 22](https://img.shields.io/badge/node-%3E%3D22-brightgreen.svg) ![Dependencies: 0](https://img.shields.io/badge/dependencies-0-informational.svg)
+
 Wardfolio Lab is a local prototype for reviewing fictional general medicine cases. It brings lab trends, signed-report excerpts, case discussion, medication documentation practice, and follow-up into one workspace.
 
 **Built with Grok.** In Case discussion, Grok reads a question about the record and chooses which source excerpts answer it. Grok never writes clinical text: it returns source IDs, the app checks every ID against the record, and the page shows only the original excerpts. The same contract runs on a local MedGemma 2 model, so the two can be compared on identical questions.
@@ -103,3 +107,10 @@ Run the automated checks with `npm test` or `node --test`. GitHub Actions runs t
 ## License
 
 Application code and synthetic fixtures are available under the [MIT License](LICENSE).
+
+
+## Contributing, Security & Changelog
+
+- See [CONTRIBUTING.md](CONTRIBUTING.md) for local setup, testing, and pull request guidelines.
+- See [SECURITY.md](SECURITY.md) for vulnerability reporting and security boundaries.
+- See [CHANGELOG.md](CHANGELOG.md) for release history.
