@@ -62,11 +62,11 @@ If both `XAI_API_KEY` and `MEDGEMMA_PORT` are set, the local model is used unles
 node scripts/compare-models.mjs --json results.json
 ```
 
-Keyword search always runs. Grok runs when `XAI_API_KEY` is set, and MedGemma runs when `MEDGEMMA_PORT` is set. The script prints exact matches, mean F1 over the cited source IDs, failed requests, and median latency for each method.
+Keyword search always runs. Grok runs when `XAI_API_KEY` is set, and MedGemma runs when `MEDGEMMA_PORT` is set. The script prints exact matches, mean F1 over the cited source IDs, failed requests, and median latency for each method, followed by exact matches for each question type. Keyword search answers all 7 direct and all 3 absent questions exactly, and 1 of the 7 paraphrased questions.
 
 | Method | Exact match | Mean F1 | Failed requests | Median seconds |
 |---|---|---|---|---|
-| Keyword search | 9/17 | 0.66 | 0 | 0.00 |
+| Keyword search | 11/17 | 0.69 | 0 | 0.00 |
 | Grok | not yet run | | | |
 | MedGemma 2 E4B | not yet run | | | |
 
@@ -98,7 +98,7 @@ On December 5, 2026, the E4B model passed this check on Windows with LiteRT-LM 0
 
 This prototype uses three built-in synthetic cases and supports Grok and local MedGemma for source selection. Its medication form records manually entered text for practice. Upcoming work includes document import, a larger synthetic evaluation set, image viewing, and validation of any future clinical or medication-checking workflow. Use the prototype only for software development and education. The repository contains application code and synthetic case fixtures. MedGemma weights are obtained separately under Google’s [HAI-DEF terms](https://developers.google.com/health-ai-developer-foundations/terms).
 
-Run the automated checks with `npm test` or `node --test`. The Grok and MedGemma tests use simulated model responses and verify the request, the output contract, the fallback, and that the API key is never sent to the browser. They make no network requests.
+Run the automated checks with `npm test` or `node --test`. GitHub Actions runs the same tests and the keyword evaluation on every pull request. The Grok and MedGemma tests use simulated model responses and verify the request, the output contract, the fallback, and that the API key is never sent to the browser. They make no network requests.
 
 ## License
 

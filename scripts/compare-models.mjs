@@ -40,6 +40,15 @@ for (const { runner, summary } of report) {
   const median = summary.medianSeconds === null ? 'n/a' : summary.medianSeconds.toFixed(2);
   console.log(`| ${runner} | ${summary.exact}/${summary.questions} | ${summary.meanF1.toFixed(2)} | ${summary.failures} | ${median} |`);
 }
+const kinds = [...new Set(questions.map(item => item.kind))];
+console.log(`\n| Method | ${kinds.map(kind => `${kind[0].toUpperCase()}${kind.slice(1)} (exact)`).join(' | ')} |`);
+console.log(`|---|${kinds.map(() => '---').join('|')}|`);
+for (const { runner, rows } of report) {
+  console.log(`| ${runner} | ${kinds.map(kind => {
+    const subset = rows.filter(row => row.kind === kind);
+    return `${subset.filter(row => !row.error && row.score.exact).length}/${subset.length}`;
+  }).join(' | ')} |`);
+}
 if (runners.length === 1) console.log('\nSet XAI_API_KEY (and optionally MEDGEMMA_PORT) to add model results.');
 const jsonIndex = process.argv.indexOf('--json');
 if (jsonIndex > -1 && process.argv[jsonIndex + 1]) {

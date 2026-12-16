@@ -28,19 +28,23 @@ export function findEvidence(evidence, question) {
     ['Potassium', /\bpotassium\b|\bK\+/i],
   ];
   const requestedLabs = new Set(analytes.filter(([, pattern]) => pattern.test(question)).map(([label]) => label));
-  const reportQuestion = /\b(imaging|radiology|report|reports|radiograph|radiographs|x[ -]?ray)\b/i.test(question);
+  const reportQuestion = /\b(imaging|radiology|radiologist|report|reports|radiograph|radiographs|x[ -]?rays?)\b/i.test(question);
   const labsQuestion = /\b(lab|labs|trend|trends|investigations)\b/i.test(question);
   return evidence.map(item => {
     if (requestedLabs.size && !requestedLabs.has(item.label) && !(reportQuestion && item.type === 'report')) {
       return { item, score: 0 };
     }
+    // A question about imaging is answered by the reports, not by a note that mentions them.
+    if (reportQuestion && !requestedLabs.size && item.type !== 'report') return { item, score: 0 };
     const content = new Set(terms(`${item.label} ${item.text} ${item.source}`));
     let score = [...words].filter(word => content.has(word)).length;
     if (item.type === 'lab' && requestedLabs.has(item.label)) score += 6;
     if (item.type === 'report' && reportQuestion) score += 3;
     if (item.type === 'lab' && labsQuestion) score += 3;
     return { item, score };
-  }).filter(entry => entry.score > 0).sort((left, right) => right.score - left.score).slice(0, 6).map(entry => entry.item);
+  }).filter(entry => entry.score > 0).sort((left, right) => right.score - left.score)
+    // Drop weak matches: keep sources scoring more than half the best match.
+    .filter((entry, index, ranked) => entry.score * 2 > ranked[0].score).slice(0, 6).map(entry => entry.item);
 }
 
 // Sends one OpenAI-compatible chat completion request and validates the returned IDs.

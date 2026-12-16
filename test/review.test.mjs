@@ -14,6 +14,13 @@ test('demo finds both radiology passages from the selected case', async () => {
   assert.match(result.evidence[0].text, /right basilar opacity/);
 });
 
+test('a question about the radiologist cites the report, not the visit note', async () => {
+  const followUp = await reviewQuestion('WF-001', 'What follow-up did the radiologist suggest?');
+  assert.deepEqual(followUp.evidence.map(item => item.id), ['R1']);
+  const xrays = await reviewQuestion('WF-002', 'Compare the two chest X-rays');
+  assert.deepEqual(xrays.evidence.map(item => item.id).sort(), ['R1', 'R2']);
+});
+
 test('demo returns no source when the question is unrelated', async () => {
   const result = await reviewQuestion('WF-001', 'Is there an ophthalmology assessment?');
   assert.deepEqual(result.evidence, []);
