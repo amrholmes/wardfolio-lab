@@ -21,7 +21,7 @@ Run the offline unit test suite (uses simulated model responses; no network requ
 npm test
 ```
 
-Run the 17-question citation evaluation benchmark:
+Run the 68-question citation evaluation benchmark:
 
 ```bash
 npm run compare

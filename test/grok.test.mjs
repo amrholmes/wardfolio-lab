@@ -78,6 +78,21 @@ test('every expected source ID in the evaluation set exists in its case', () => 
   }
 });
 
+test('the evaluation set stays within the contract and covers every case and question type', () => {
+  assert.ok(questions.length >= 50 && questions.length <= 100, `${questions.length} questions`);
+  assert.equal(new Set(questions.map(item => `${item.caseId} ${item.question}`)).size, questions.length);
+  for (const item of questions) {
+    assert.ok(['direct', 'dated', 'paraphrase', 'absent'].includes(item.kind), item.question);
+    assert.ok(item.expected.length <= 6, item.question);
+    assert.equal(item.expected.length === 0, item.kind === 'absent', item.question);
+    if (item.kind === 'dated') assert.equal(item.expected.length, 1, item.question);
+  }
+  for (const record of cases) {
+    const kinds = new Set(questions.filter(item => item.caseId === record.id).map(item => item.kind));
+    assert.deepEqual([...kinds].sort(), ['absent', 'dated', 'direct', 'paraphrase'], record.id);
+  }
+});
+
 test('selection scoring handles exact, partial and empty answers', () => {
   assert.deepEqual(scoreSelection(['L2', 'L5'], ['L5', 'L2']), { exact: true, precision: 1, recall: 1, f1: 1 });
   assert.equal(scoreSelection(['L2', 'L5'], ['L2', 'L1']).f1, 0.5);

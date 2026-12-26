@@ -18,6 +18,8 @@ Wardfolio Lab is a local prototype for reviewing fictional general medicine case
 | Grok | xAI API | The question and the synthetic case excerpts |
 | MedGemma 2 E4B | Your computer, via LiteRT-LM | Nothing |
 
+![Investigations showing TSH and free T4 charts over three dates for the fictional fatigue and weight gain case](docs/lab-trends.png)
+
 ## Run the app
 
 Install [Node.js 22 or later](https://nodejs.org/), then run these commands in this folder.
@@ -30,9 +32,9 @@ Open [127.0.0.1:4160](http://127.0.0.1:4160) in a browser. The app has no npm de
 
 ## Try a sample case
 
-1. Open **Investigations**, filter by analyte, and open a source excerpt. The values, flags, units, and ranges come from the synthetic fixture.
+1. Open **Investigations** to see each analyte charted against its reported reference range. Filter by analyte, or select a point to open its source excerpt. The values, flags, units, and ranges come from the synthetic fixture, and the app adds only the difference since the first result.
 2. Open **Radiology reports** to compare the original impressions and review any documented follow-up.
-3. Open **Case discussion** and ask about the record. The default demo retrieves source excerpts by keyword. The optional Grok or MedGemma adapter selects which source excerpts to display.
+3. Open **Case discussion** and ask about the record. The default demo retrieves source excerpts by keyword. The optional Grok or MedGemma adapter selects which source excerpts to display. Words that match your question are highlighted in the excerpts, whichever method selected them.
 4. Check off a follow-up item, document a fictional medication draft, or save a learning point. These entries are kept in the current browser and scoped to the selected case. Use only fictional information.
 
 ## Use Grok for case discussion
@@ -60,21 +62,26 @@ If both `XAI_API_KEY` and `MEDGEMMA_PORT` are set, the local model is used unles
 
 ## Compare Grok, MedGemma and keyword search
 
-`eval/questions.mjs` holds 17 fixed questions about the three synthetic cases, each with the source IDs a correct answer cites. Seven are paraphrased so that they share no keyword with the right source (for example, "Are the red cells smaller than normal?" for the MCV results, or "Which water tablet was the patient taking?" for a note that names a thiazide diuretic), and three ask about records that do not exist and should return nothing.
+`eval/questions.mjs` holds 68 fixed questions about the six synthetic cases, each with the source IDs a correct answer cites. There are four types:
+
+- **Direct** (19) names the analyte, report or author, such as "Show the haemoglobin trend".
+- **Dated** (9) also names it, but asks for the result from one date, such as "What was the potassium on admission?".
+- **Paraphrase** (26) avoids the analyte name and report title, such as "Are the red cells smaller than normal?" for the MCV results.
+- **Absent** (14) asks about something the record does not contain, and should return nothing.
 
 ```sh
 node scripts/compare-models.mjs --json results.json
 ```
 
-Keyword search always runs. Grok runs when `XAI_API_KEY` is set, and MedGemma runs when `MEDGEMMA_PORT` is set. The script prints exact matches, mean F1 over the cited source IDs, failed requests, and median latency for each method, followed by exact matches for each question type. Keyword search answers all 7 direct and all 3 absent questions exactly, and 1 of the 7 paraphrased questions.
+Keyword search always runs. Grok runs when `XAI_API_KEY` is set, and MedGemma runs when `MEDGEMMA_PORT` is set. The script prints exact matches, mean F1 over the cited source IDs, failed requests, and median latency for each method, followed by exact matches for each question type. Keyword search answers all 19 direct questions exactly, 11 of the 14 absent questions, 5 of the 26 paraphrased questions, and none of the 9 dated questions, because it returns every result for the analyte whatever date was asked for.
 
 | Method | Exact match | Mean F1 | Failed requests | Median seconds |
 |---|---|---|---|---|
-| Keyword search | 11/17 | 0.69 | 0 | 0.00 |
+| Keyword search | 35/68 | 0.61 | 0 | 0.00 |
 | Grok | not yet run | | | |
 | MedGemma 2 E4B | not yet run | | | |
 
-Seventeen questions over three cases is a small test set. Treat the table as a smoke test of the selection contract, not as a measure of clinical accuracy.
+The set grew from 17 questions over three cases, on which keyword search scored 11/17, so scores from the two versions are not comparable. The questions and expected sources were written by the project and have not been reviewed by a clinician. Treat the table as a smoke test of the selection contract, not as a measure of clinical accuracy.
 
 ## Optional local MedGemma 2
 
@@ -100,7 +107,7 @@ On December 5, 2026, the E4B model passed this check on Windows with LiteRT-LM 0
 
 ## Project status
 
-This prototype uses three built-in synthetic cases and supports Grok and local MedGemma for source selection. Its medication form records manually entered text for practice. Upcoming work includes document import, a larger synthetic evaluation set, image viewing, and validation of any future clinical or medication-checking workflow. Use the prototype only for software development and education. The repository contains application code and synthetic case fixtures. MedGemma weights are obtained separately under Google’s [HAI-DEF terms](https://developers.google.com/health-ai-developer-foundations/terms).
+This prototype uses six built-in synthetic cases and supports Grok and local MedGemma for source selection. Its medication form records manually entered text for practice. Upcoming work includes document import, image viewing, and validation of any future clinical or medication-checking workflow. Use the prototype only for software development and education. The repository contains application code and synthetic case fixtures. MedGemma weights are obtained separately under Google’s [HAI-DEF terms](https://developers.google.com/health-ai-developer-foundations/terms).
 
 Run the automated checks with `npm test` or `node --test`. GitHub Actions runs the same tests and the keyword evaluation on every pull request. The Grok and MedGemma tests use simulated model responses and verify the request, the output contract, the fallback, and that the API key is never sent to the browser. They make no network requests.
 
