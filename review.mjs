@@ -1,6 +1,5 @@
 import { cases, evidenceFor } from './public/cases.mjs';
-
-const stopWords = new Set('a an and any are can compare did do does for from has have in is it last me of on or our please show the this to was were what which with would'.split(' '));
+import { requestedAnalytes, terms } from './public/match.mjs';
 
 // Both providers receive the same instruction. The model may only choose source IDs;
 // the app renders the original excerpts, so no model-written clinical text reaches the page.
@@ -12,22 +11,9 @@ export const providers = {
   grok: { label: 'Grok', timeout: 60_000, maxTokens: 1024 },
 };
 
-function terms(value) {
-  return value.toLowerCase().match(/[\p{L}\p{N}]+/gu)?.filter(word => !stopWords.has(word)) ?? [];
-}
-
 export function findEvidence(evidence, question) {
   const words = new Set(terms(question));
-  const analytes = [
-    ['White blood cells', /\b(?:WBCs?|white (?:blood )?cells?)\b/i],
-    ['C-reactive protein', /\b(?:CRP|C[ -]reactive protein)\b/i],
-    ['Hemoglobin', /\b(?:Hb|Hgb|ha?emoglobin)\b/i],
-    ['MCV', /\b(?:MCV|mean corpuscular volume)\b/i],
-    ['Creatinine', /\b(?:Cr|creatinine)\b/i],
-    ['Sodium', /\b(?:Na|sodium)\b/i],
-    ['Potassium', /\bpotassium\b|\bK\+/i],
-  ];
-  const requestedLabs = new Set(analytes.filter(([, pattern]) => pattern.test(question)).map(([label]) => label));
+  const requestedLabs = new Set(requestedAnalytes(question).map(([label]) => label));
   const reportQuestion = /\b(imaging|radiology|radiologist|report|reports|radiograph|radiographs|x[ -]?rays?)\b/i.test(question);
   const labsQuestion = /\b(lab|labs|trend|trends|investigations)\b/i.test(question);
   return evidence.map(item => {

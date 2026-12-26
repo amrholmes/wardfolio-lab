@@ -72,6 +72,36 @@ button.metric:hover { border-color: #6b9c8a; }
 table { border-collapse: collapse; width: 100%; }
 th, td { text-align: left; padding: 12px 10px; border-bottom: 1px solid var(--line); }
 thead th { color: var(--muted); font-size: 13px; border-top: 1px solid var(--line); background: #f5f8f7; }
+.chart-key { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 0 0 12px; padding: 0; list-style: none; color: var(--muted); font-size: 13px; }
+.chart-key li { display: flex; align-items: center; gap: 6px; }
+.chart-key svg { width: 14px; height: 14px; }
+.trends { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 12px; margin-bottom: 20px; }
+.trend { border: 1px solid var(--line); border-radius: 10px; padding: 14px; min-width: 0; }
+.trend[hidden] { display: none; }
+.trend h3 { margin-bottom: 0; font-size: 15px; }
+.trend h3 span, .trend-latest, .trend-range { color: var(--muted); font-size: 13px; font-weight: 400; }
+.trend-latest { margin-bottom: 6px; }
+.trend-latest strong { margin-right: 5px; color: #192a2c; font-size: 24px; line-height: 1.3; }
+.trend-range { margin: 4px 0 0; }
+.plot { position: relative; }
+.plot svg { display: block; width: 100%; }
+.band { fill: #e1efe8; }
+.grid { stroke: #dce6e3; stroke-width: 1; }
+.tick { fill: var(--muted); font-size: 11px; }
+.value { fill: #192a2c; font-size: 12px; font-weight: 650; }
+.trend-line { fill: none; stroke: var(--green); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.point { stroke: white; stroke-width: 2; paint-order: stroke; }
+.point.in-range { fill: var(--green); }
+.point.abnormal { fill: #b8650b; }
+.hit { cursor: pointer; outline: none; }
+.hit rect { fill: transparent; }
+.crosshair { stroke: #647777; stroke-width: 1; visibility: hidden; }
+.hit:hover .crosshair, .hit:focus-visible .crosshair { visibility: visible; }
+.hit:focus-visible rect { stroke: #b27b22; stroke-width: 2; }
+.tip { position: absolute; z-index: 1; padding: 6px 10px; border-radius: 8px; background: #142f30; color: #e5f2ed; font-size: 12px; white-space: nowrap; pointer-events: none; }
+.tip strong { display: block; color: white; font-size: 14px; }
+mark { padding: 0 2px; border-radius: 3px; background: #ffe9a8; color: inherit; }
+.match-note { color: var(--muted); font-size: 13px; }
 .flag, .source-id { display: inline-block; padding: 3px 8px; font-size: 12px; }
 .flag.in-range, .source-id { color: #28564b; background: #e9f5ef; }
 .flag.abnormal { color: #77460a; background: #fff2d9; }
@@ -80,7 +110,9 @@ thead th { color: var(--muted); font-size: 13px; border-top: 1px solid var(--lin
 .evidence { border: 1px solid var(--line); border-radius: 10px; padding: 14px; background: #f9fbfa; }
 .evidence-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 9px; font-size: 13px; font-weight: 620; color: var(--muted); }
 .evidence-meta time { margin-left: auto; }
+.evidence-title { margin: 9px 0 0; font-size: 15px; }
 .evidence p { margin: 9px 0 0; overflow-wrap: anywhere; }
+.evidence .evidence-title + p { margin-top: 2px; }
 .narrow { max-width: 850px; }
 .mode { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 13px; }
 form label { display: block; font-weight: 650; margin-bottom: 6px; }
@@ -93,7 +125,7 @@ textarea { resize: vertical; }
 .suggestions button:hover { background: #dceee5; }
 #review-results:not(:empty), #medication-status:not(:empty) { margin-top: 18px; }
 #review-results .evidence { margin-bottom: 9px; }
-#review-results h3 { font-size: 16px; margin-bottom: 9px; }
+#review-results > h3 { font-size: 16px; margin-bottom: 9px; }
 .saved { padding: 12px; background: #edf7f1; border-radius: 8px; overflow-wrap: anywhere; }
 .saved p { margin: 4px 0 0; }
 .feedback { margin: 10px 0 0; color: var(--muted); }

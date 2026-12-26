@@ -12,6 +12,8 @@ const assets = new Map([
   ['/styles.css', ['styles.css', 'text/css; charset=utf-8']],
   ['/app.mjs', ['app.mjs', 'text/javascript; charset=utf-8']],
   ['/cases.mjs', ['cases.mjs', 'text/javascript; charset=utf-8']],
+  ['/match.mjs', ['match.mjs', 'text/javascript; charset=utf-8']],
+  ['/trends.mjs', ['trends.mjs', 'text/javascript; charset=utf-8']],
 ]);
 
 function headers(response) {

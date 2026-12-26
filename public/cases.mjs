@@ -45,6 +45,55 @@ export const cases = [
     ],
     tasks: ['Review the sodium trend', 'Document the diuretic history in the medication draft'],
   },
+  {
+    id: 'WF-004', title: 'Reduced kidney function', age: '67-year-old adult', setting: 'General medicine', date: '2026-12-04',
+    note: 'Fictional admission after several days of vomiting. Ibuprofen was stopped on arrival and intravenous fluids were given. The team asks for a review of renal recovery and the ultrasound findings.',
+    labs: [
+      { name: 'Creatinine', value: '1.3', unit: 'mg/dL', range: '0.6–1.2', date: '2026-12-04', flag: 'High', source: 'Day 5 chemistry, p. 1' },
+      { name: 'Potassium', value: '4.4', unit: 'mmol/L', range: '3.5–5.1', date: '2026-12-04', flag: 'In range', source: 'Day 5 chemistry, p. 1' },
+      { name: 'Creatinine', value: '2.1', unit: 'mg/dL', range: '0.6–1.2', date: '2026-12-02', flag: 'High', source: 'Day 3 chemistry, p. 1' },
+      { name: 'Potassium', value: '4.9', unit: 'mmol/L', range: '3.5–5.1', date: '2026-12-02', flag: 'In range', source: 'Day 3 chemistry, p. 1' },
+      { name: 'Creatinine', value: '3.2', unit: 'mg/dL', range: '0.6–1.2', date: '2026-11-30', flag: 'High', source: 'Admission chemistry, p. 1' },
+      { name: 'Potassium', value: '5.9', unit: 'mmol/L', range: '3.5–5.1', date: '2026-11-30', flag: 'High', source: 'Admission chemistry, p. 1' },
+    ],
+    reports: [
+      { title: 'Renal ultrasound', date: '2026-11-30', source: 'Admission radiology report, p. 1', impression: 'Both kidneys are normal in size. No hydronephrosis described. Simple cyst at the left upper pole.', followUp: 'The reporting radiologist suggests no further imaging for the cyst.' },
+    ],
+    tasks: ['Review the creatinine trend', 'Document the stopped medicine in the medication draft'],
+  },
+  {
+    id: 'WF-005', title: 'Fatigue and weight gain', age: '39-year-old adult', setting: 'General medicine', date: '2026-11-30',
+    note: 'Fictional clinic review of fatigue and weight gain. Levothyroxine was started in August and the dose was increased in September. Calcium supplements are taken together with it each morning.',
+    labs: [
+      { name: 'TSH', value: '6.2', unit: 'mIU/L', range: '0.4–4.0', date: '2026-11-30', flag: 'High', source: 'November thyroid panel, p. 1' },
+      { name: 'Free T4', value: '1.1', unit: 'ng/dL', range: '0.8–1.8', date: '2026-11-30', flag: 'In range', source: 'November thyroid panel, p. 1' },
+      { name: 'TSH', value: '18.5', unit: 'mIU/L', range: '0.4–4.0', date: '2026-09-14', flag: 'High', source: 'September thyroid panel, p. 1' },
+      { name: 'Free T4', value: '0.8', unit: 'ng/dL', range: '0.8–1.8', date: '2026-09-14', flag: 'In range', source: 'September thyroid panel, p. 1' },
+      { name: 'TSH', value: '48.0', unit: 'mIU/L', range: '0.4–4.0', date: '2026-08-03', flag: 'High', source: 'Baseline thyroid panel, p. 1' },
+      { name: 'Free T4', value: '0.4', unit: 'ng/dL', range: '0.8–1.8', date: '2026-08-03', flag: 'Low', source: 'Baseline thyroid panel, p. 1' },
+    ],
+    reports: [
+      { title: 'Thyroid ultrasound', date: '2026-08-05', source: 'Baseline radiology report, p. 1', impression: 'Diffusely heterogeneous thyroid gland. No discrete nodule described.' },
+    ],
+    tasks: ['Review the thyroid panel trend', 'Record when each morning medicine is taken'],
+  },
+  {
+    id: 'WF-006', title: 'Fever and flank pain', age: '34-year-old adult', setting: 'General medicine', date: '2026-12-15',
+    note: 'Fictional admission with fever and right flank pain. Urine culture was sent on arrival and the result is pending. A penicillin allergy is recorded as a childhood rash.',
+    labs: [
+      { name: 'White blood cells', value: '7.9', unit: '×10⁹/L', range: '4.0–11.0', date: '2026-12-15', flag: 'In range', source: 'Follow-up blood panel, p. 1' },
+      { name: 'C-reactive protein', value: '14', unit: 'mg/L', range: '0–5', date: '2026-12-15', flag: 'High', source: 'Follow-up blood panel, p. 1' },
+      { name: 'White blood cells', value: '11.8', unit: '×10⁹/L', range: '4.0–11.0', date: '2026-12-10', flag: 'High', source: 'Day 3 blood panel, p. 1' },
+      { name: 'C-reactive protein', value: '92', unit: 'mg/L', range: '0–5', date: '2026-12-10', flag: 'High', source: 'Day 3 blood panel, p. 1' },
+      { name: 'White blood cells', value: '17.2', unit: '×10⁹/L', range: '4.0–11.0', date: '2026-12-08', flag: 'High', source: 'Admission blood panel, p. 1' },
+      { name: 'C-reactive protein', value: '186', unit: 'mg/L', range: '0–5', date: '2026-12-08', flag: 'High', source: 'Admission blood panel, p. 1' },
+    ],
+    reports: [
+      { title: 'Renal ultrasound', date: '2026-12-15', source: 'Follow-up radiology report, p. 1', impression: 'No hydronephrosis or perinephric collection described.', followUp: 'The reporting radiologist suggests no further imaging if symptoms have resolved.' },
+      { title: 'CT abdomen and pelvis with contrast', date: '2026-12-08', source: 'Admission radiology report, p. 1', impression: 'Right perinephric stranding with a striated nephrogram. No hydronephrosis or drainable collection described.' },
+    ],
+    tasks: ['Follow up the pending urine culture', 'Clarify the recorded allergy history'],
+  },
 ];
 
 export function evidenceFor(record) {

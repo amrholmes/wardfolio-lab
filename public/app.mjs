@@ -1,4 +1,6 @@
 import { cases, evidenceFor } from './cases.mjs';
+import { matchParts } from './match.mjs';
+import { chart, labTrends, layout } from './trends.mjs';
 
 const tabs = [
   ['overview', '◫', 'Case overview'], ['labs', '≋', 'Investigations'], ['reports', '▤', 'Radiology reports'],
@@ -9,6 +11,7 @@ const navigation = document.querySelector('#navigation');
 const caseList = document.querySelector('#cases');
 const caseHeader = document.querySelector('#case-header');
 const panel = document.querySelector('#panel');
+const shortDates = new Intl.DateTimeFormat('en', { day: 'numeric', month: 'short', timeZone: 'UTC' });
 const dates = new Intl.DateTimeFormat('en', { dateStyle: 'medium', timeZone: 'UTC' });
 let current = cases[0];
 let tab = 'overview';
@@ -51,8 +54,14 @@ function button(label, target, className = 'button') {
   return `<button class="${className}" type="button" data-tab="${target}">${label}</button>`;
 }
 
-function evidenceCard(item) {
-  return `<article class="evidence"><div class="evidence-meta"><span class="source-id">${h(item.id)}</span><span>${h(item.source)}</span><time datetime="${h(item.date)}">${date(item.date)}</time></div><p>${h(item.text)}</p></article>`;
+// Marks the words an excerpt shares with the question. The excerpt itself is never changed.
+function highlight(text, question) {
+  return matchParts(text, question).map(part => (part.match ? `<mark>${h(part.text)}</mark>` : h(part.text))).join('');
+}
+
+function evidenceCard(item, question = '') {
+  return `<article class="evidence"><div class="evidence-meta"><span class="source-id">${h(item.id)}</span><span>${highlight(item.source, question)}</span><time datetime="${h(item.date)}">${date(item.date)}</time></div>
+    ${item.type === 'report' ? `<h3 class="evidence-title">${highlight(item.label, question)}</h3>` : ''}<p>${highlight(item.text, question)}</p></article>`;
 }
 
 function overview() {
@@ -81,10 +90,59 @@ function overview() {
     </div>`;
 }
 
+function marker(point) {
+  // Flagged results are diamonds as well as amber, so the flag never depends on colour alone.
+  return point.flag === 'In range'
+    ? `<circle class="point in-range" cx="${point.x}" cy="${point.y}" r="4.5"/>`
+    : `<path class="point abnormal" d="M${point.x} ${point.y - 6}l6 6l-6 6l-6 -6z"/>`;
+}
+
+function trendCard(trend) {
+  const { ticks, points, strips, band } = layout(trend);
+  const right = chart.width - chart.right;
+  const bottom = chart.height - chart.bottom;
+  const { direction, amount, since } = trend.change;
+  const last = points.at(-1);
+  return `<article class="trend" data-analyte="${h(trend.name)}">
+    <h3>${h(trend.name)} <span>${h(trend.unit)}</span></h3>
+    <p class="trend-latest"><strong>${h(last.text)}</strong> ${direction === 'unchanged' ? 'Unchanged' : `${direction === 'up' ? 'Up' : 'Down'} ${amount}`} since ${date(since)}</p>
+    <div class="plot"><svg viewBox="0 0 ${chart.width} ${chart.height}" role="group" aria-label="${h(trend.name)} trend, ${points.length} results">
+      ${band ? `<rect class="band" x="${chart.left}" y="${band.y}" width="${right - chart.left}" height="${band.height}"/>` : ''}
+      ${ticks.map(tick => `<line class="grid" x1="${chart.left}" x2="${right}" y1="${tick.y}" y2="${tick.y}"/><text class="tick" x="${chart.left - 7}" y="${tick.y + 4}" text-anchor="end">${tick.text}</text>`).join('')}
+      <polyline class="trend-line" points="${points.map(point => `${point.x},${point.y}`).join(' ')}"/>
+      ${points.map(marker).join('')}
+      <text class="value" x="${last.x + 10}" y="${last.y + 4}">${h(last.text)}</text>
+      <text class="tick" x="${points[0].x}" y="${chart.height - 7}">${shortDates.format(new Date(points[0].date))}</text>
+      <text class="tick" x="${last.x}" y="${chart.height - 7}" text-anchor="end">${shortDates.format(new Date(last.date))}</text>
+      ${points.map((point, index) => `<g class="hit" tabindex="0" role="button" data-source="${point.id}" data-x="${point.x}" data-y="${point.y}" data-value="${h(`${point.text} ${trend.unit}`)}" data-detail="${h(`${date(point.date)} · ${point.flag}`)}" aria-label="${h(`${date(point.date)}: ${point.text} ${trend.unit}, ${point.flag}. Open source`)}"><line class="crosshair" x1="${point.x}" x2="${point.x}" y1="${chart.top}" y2="${bottom}"/><rect x="${strips[index].x}" y="0" width="${strips[index].width}" height="${chart.height}"/></g>`).join('')}
+    </svg><div class="tip" aria-hidden="true" hidden><strong></strong><span></span></div></div>
+    <p class="trend-range">${trend.rangeText ? `Reported range ${h(trend.rangeText)} ${h(trend.unit)}` : 'Reported range differs between results. See the table.'}</p>
+  </article>`;
+}
+
+function showTip(hit) {
+  const plot = hit.closest('.plot');
+  const tip = plot.querySelector('.tip');
+  tip.querySelector('strong').textContent = hit.dataset.value;
+  tip.querySelector('span').textContent = hit.dataset.detail;
+  tip.hidden = false;
+  const scale = plot.clientWidth / chart.width;
+  const x = hit.dataset.x * scale;
+  tip.style.left = `${Math.max(0, Math.min(plot.clientWidth - tip.offsetWidth, x - tip.offsetWidth / 2))}px`;
+  tip.style.top = `${hit.dataset.y * scale - tip.offsetHeight - 12}px`;
+}
+
+function hideTip(hit) {
+  hit.closest('.plot').querySelector('.tip').hidden = true;
+}
+
 function labs() {
+  const trends = labTrends(current.labs);
   const names = [...new Set(current.labs.map(lab => lab.name))];
   return `<section class="card">${heading('Investigations', 'Compare results with the original units and reported reference ranges.')}
     <label class="filter">Analyte <select id="lab-filter"><option value="">All analytes</option>${names.map(name => `<option>${h(name)}</option>`).join('')}</select></label>
+    ${trends.length ? `<ul class="chart-key" aria-label="Chart key"><li><svg viewBox="0 0 14 14" aria-hidden="true"><circle class="point in-range" cx="7" cy="7" r="4.5"/></svg>In range</li><li><svg viewBox="0 0 14 14" aria-hidden="true"><path class="point abnormal" d="M7 1l6 6l-6 6l-6 -6z"/></svg>Flagged by the report</li><li><svg viewBox="0 0 14 14" aria-hidden="true"><rect class="band" width="14" height="14"/></svg>Reported reference range</li></ul>
+    <div class="trends">${trends.map(trendCard).join('')}</div>` : ''}
     <div class="table-wrap"><table><thead><tr><th scope="col">Analyte</th><th scope="col">Collection</th><th scope="col">Result</th><th scope="col">Reference range</th><th scope="col">Report flag</th><th scope="col">Source</th></tr></thead>
     <tbody>${current.labs.map((lab, index) => `<tr data-analyte="${h(lab.name)}"><th scope="row">${h(lab.name)}</th><td>${date(lab.date)}</td><td>${h(lab.value)} ${h(lab.unit)}</td><td>${h(lab.range)} ${h(lab.unit)}</td><td><span class="flag ${lab.flag === 'In range' ? 'in-range' : 'abnormal'}">${h(lab.flag)}</span></td><td><button class="text-button" type="button" data-source="L${index + 1}">Open ${h(lab.source)}</button></td></tr>`).join('')}</tbody></table></div>
     <dialog id="lab-source"><div id="lab-evidence"></div><form method="dialog"><button class="button">Close source</button></form></dialog>
@@ -97,7 +155,7 @@ function heading(title, description) {
 
 function reports() {
   return `<section class="card">${heading('Radiology reports', 'Compare the original impressions and follow-up wording.')}
-    <div class="compare">${evidenceFor(current).filter(item => item.type === 'report').map(evidenceCard).join('')}</div>
+    <div class="compare">${evidenceFor(current).filter(item => item.type === 'report').map(item => evidenceCard(item)).join('')}</div>
   </section>`;
 }
 
@@ -147,7 +205,7 @@ function render() {
 }
 
 document.addEventListener('click', event => {
-  const control = event.target.closest('button');
+  const control = event.target.closest('button, .hit');
   if (!control) return;
   if (control.dataset.tab) {
     tab = control.dataset.tab;
@@ -169,6 +227,19 @@ document.addEventListener('click', event => {
     document.querySelector('#lab-evidence').innerHTML = evidenceCard(item);
     document.querySelector('#lab-source').showModal();
   }
+});
+
+for (const [name, react] of [['pointerover', showTip], ['focusin', showTip], ['pointerout', hideTip], ['focusout', hideTip]]) {
+  panel.addEventListener(name, event => {
+    const hit = event.target.closest('.hit');
+    if (hit) react(hit);
+  });
+}
+
+panel.addEventListener('keydown', event => {
+  if (!event.target.matches('.hit') || !['Enter', ' '].includes(event.key)) return;
+  event.preventDefault();
+  event.target.dispatchEvent(new MouseEvent('click', { bubbles: true }));
 });
 
 panel.addEventListener('change', event => {
@@ -225,9 +296,10 @@ panel.addEventListener('submit', async event => {
       fallback: `${result.provider === 'grok' ? 'Grok' : 'Local MedGemma'} unavailable or returned an invalid citation. Showing demo source search.`,
       demo: 'Demo source search',
     };
-    results.innerHTML = `<h3>${labels[result.mode]}</h3>${result.evidence.length
-      ? result.evidence.map(evidenceCard).join('')
+    results.innerHTML = `<h3>${labels[result.mode]}</h3><p class="match-note" hidden><mark>Highlighted</mark> words match your question.</p>${result.evidence.length
+      ? result.evidence.map(item => evidenceCard(item, values.question)).join('')
       : '<p>No matching source passage. Try an analyte name or ask about the radiology reports.</p>'}`;
+    results.querySelector('.match-note').hidden = !results.querySelector('.evidence mark');
   } catch {
     if (version === requestVersion) results.textContent = 'The source search failed. Try again.';
   }

@@ -2,6 +2,17 @@
 
 All notable changes to `wardfolio-lab` are documented in this file.
 
+## [Unreleased]
+
+### Added
+- Lab trend charts in Investigations, with the reported reference range, report flags, change since the first result, and a link from each point to its source.
+- Highlighting of words that match the question in Case discussion excerpts, and report titles on report excerpts.
+- Three synthetic cases (WF-004 to WF-006), each with labs on three dates.
+
+### Changed
+- Evaluation set grown from 17 to 68 questions, with a new `dated` type for questions about one date. Keyword search scores `35/68` (`0.61` Mean F1). On the original 17 it still scores `11/17`.
+- Keyword search recognizes TSH and free T4.
+
 ## [0.1.0] - 2026-12-16
 
 ### Added
