@@ -222,7 +222,8 @@ panel.addEventListener('submit', async event => {
     const labels = {
       medgemma: 'Sources selected by local MedGemma',
       grok: 'Sources selected by Grok',
-      fallback: `${result.provider === 'grok' ? 'Grok' : 'Local MedGemma'} unavailable or returned an invalid citation. Showing demo source search.`,
+      compatible: 'Sources selected by the OpenAI-compatible model',
+      fallback: `${h(modelLabel || 'Model')} unavailable or returned an invalid citation. Showing demo source search.`,
       demo: 'Demo source search',
     };
     results.innerHTML = `<h3>${labels[result.mode]}</h3>${result.evidence.length

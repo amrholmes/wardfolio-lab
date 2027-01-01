@@ -41,11 +41,34 @@ async function parseBody(request) {
   }
 }
 
+export function compatibleOptions(env) {
+  return {
+    baseUrl: env.WARDFOLIO_BASE_URL,
+    compatibleModel: env.WARDFOLIO_MODEL_ID,
+    compatibleKey: env.WARDFOLIO_API_KEY,
+  };
+}
+
+function chatEndpoint(baseUrl) {
+  const url = URL.canParse(baseUrl) ? new URL(baseUrl) : null;
+  const local = url && ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
+  if (!url || (url.protocol !== 'https:' && !(local && url.protocol === 'http:')) ||
+      url.username || url.password || url.href.includes('?') || url.href.includes('#')) {
+    throw new Error('Set WARDFOLIO_BASE_URL to an HTTPS or loopback API base without credentials, query or fragment');
+  }
+  url.pathname = url.pathname.replace(/\/+$/, '') + '/chat/completions';
+  return url.href;
+}
+
 // Chooses the model behind Case discussion. Nothing is sent to a model unless one is configured.
 // MEDGEMMA_PORT selects the local model; XAI_API_KEY selects Grok. If both are set,
 // WARDFOLIO_MODEL=grok or WARDFOLIO_MODEL=medgemma decides.
-export function resolveModel({ modelPort, grokApiKey, grokModel, preferred } = {}) {
-  if (preferred !== undefined && !(preferred in providers)) throw new Error('WARDFOLIO_MODEL must be grok or medgemma');
+export function resolveModel({ modelPort, grokApiKey, grokModel, preferred, baseUrl, compatibleModel, compatibleKey: apiKey } = {}) {
+  if (preferred === 'compatible') {
+    if (!compatibleModel?.trim()) throw new Error('Set WARDFOLIO_MODEL_ID to use a compatible endpoint');
+    return { provider: preferred, endpoint: chatEndpoint(baseUrl), model: compatibleModel, apiKey };
+  }
+  if (preferred !== undefined && !Object.hasOwn(providers, preferred)) throw new Error('WARDFOLIO_MODEL must be grok, medgemma or compatible');
   const choice = preferred ?? (modelPort !== undefined ? 'medgemma' : grokApiKey ? 'grok' : undefined);
   if (choice === 'medgemma') {
     const port = Number(modelPort ?? '9379');
@@ -59,8 +82,8 @@ export function resolveModel({ modelPort, grokApiKey, grokModel, preferred } = {
   return {};
 }
 
-export function createAppServer({ modelPort, grokApiKey, grokModel, preferred, fetchRequest = fetch } = {}) {
-  const config = resolveModel({ modelPort, grokApiKey, grokModel, preferred });
+export function createAppServer({ fetchRequest = fetch, ...options } = {}) {
+  const config = resolveModel(options);
   return createServer(async (request, response) => {
     headers(response);
     const actualHost = `${loopback}:${request.socket.localPort}`;
@@ -96,6 +119,7 @@ export function createAppServer({ modelPort, grokApiKey, grokModel, preferred, f
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
   const port = Number(process.env.WARDFOLIO_PORT ?? '4160');
   const app = createAppServer({
+    ...compatibleOptions(process.env),
     modelPort: process.env.MEDGEMMA_PORT,
     grokApiKey: process.env.XAI_API_KEY,
     grokModel: process.env.GROK_MODEL,

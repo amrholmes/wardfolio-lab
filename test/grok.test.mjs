@@ -25,7 +25,7 @@ test('XAI_API_KEY alone selects Grok on the xAI chat completions endpoint', () =
   assert.equal(resolveModel({ modelPort: '9379', grokApiKey: 'k', preferred: 'grok' }).provider, 'grok');
   assert.deepEqual(resolveModel({}), {});
   assert.throws(() => resolveModel({ preferred: 'grok' }), /XAI_API_KEY/);
-  assert.throws(() => resolveModel({ preferred: 'other' }), /grok or medgemma/);
+  assert.throws(() => resolveModel({ preferred: 'other' }), /grok, medgemma or compatible/);
 });
 
 test('Grok receives a bearer token and the fixed selection contract', async () => {
