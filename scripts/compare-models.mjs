@@ -1,10 +1,10 @@
-// Compares source selection by keyword search, Grok and local MedGemma on the fixed question set.
+// Keyword search plus configured models on the fixed question set.
 // Keyword search always runs. Grok runs when XAI_API_KEY is set; MedGemma runs when MEDGEMMA_PORT is set.
 // Usage: node scripts/compare-models.mjs [--json results.json]
 import { writeFile } from 'node:fs/promises';
 import { cases, evidenceFor } from '../public/cases.mjs';
 import { findEvidence, selectWithModel } from '../review.mjs';
-import { resolveModel } from '../server.mjs';
+import { compatibleOptions, resolveModel } from '../server.mjs';
 import { questions } from '../eval/questions.mjs';
 import { scoreSelection, summarize } from '../eval/score.mjs';
 
@@ -16,6 +16,21 @@ if (process.env.XAI_API_KEY) {
 if (process.env.MEDGEMMA_PORT) {
   const config = resolveModel({ modelPort: process.env.MEDGEMMA_PORT, preferred: 'medgemma' });
   runners.push({ name: `MedGemma (${config.model})`, select: (evidence, question) => selectWithModel(evidence, question, config) });
+}
+
+if (process.env.WARDFOLIO_MODEL === 'compatible') {
+  const config = resolveModel({ ...compatibleOptions(process.env), preferred: 'compatible' });
+  runners.push({
+    name: `OpenAI-compatible (${config.model})`,
+    select: async (evidence, question) => {
+      try {
+        return await selectWithModel(evidence, question, config);
+      } catch {
+        // Keep arbitrary gateway responses out of the exported report.
+        throw new Error('Compatible model request or source selection failed');
+      }
+    },
+  });
 }
 
 const report = [];
@@ -49,7 +64,7 @@ for (const { runner, rows } of report) {
     return `${subset.filter(row => !row.error && row.score.exact).length}/${subset.length}`;
   }).join(' | ')} |`);
 }
-if (runners.length === 1) console.log('\nSet XAI_API_KEY (and optionally MEDGEMMA_PORT) to add model results.');
+if (runners.length === 1) console.log('\nSee the README for optional model comparisons.');
 const jsonIndex = process.argv.indexOf('--json');
 if (jsonIndex > -1 && process.argv[jsonIndex + 1]) {
   await writeFile(process.argv[jsonIndex + 1], `${JSON.stringify({ date: new Date().toISOString(), report }, null, 2)}\n`);

@@ -15,6 +15,7 @@ Wardfolio Lab is a local prototype for reviewing fictional general medicine case
 | Answer source | Where it runs | What leaves the computer |
 |---|---|---|
 | Keyword search (default) | In the app | Nothing |
+| OpenAI-compatible model | Your configured endpoint | The question and synthetic case excerpts go to that server |
 | Grok | xAI API | The question and the synthetic case excerpts |
 | MedGemma 2 E4B | Your computer, via LiteRT-LM | Nothing |
 
@@ -58,7 +59,24 @@ The check passes only when Grok selects the two dated C-reactive protein results
 
 If both `XAI_API_KEY` and `MEDGEMMA_PORT` are set, the local model is used unless `WARDFOLIO_MODEL=grok`.
 
-## Compare Grok, MedGemma and keyword search
+## Use an OpenAI-compatible model
+
+Choose a server that accepts Chat Completions with system messages and `max_completion_tokens`. Use the API base including its version prefix, without `/chat/completions`. For example, with a local server already running:
+
+```bash
+export WARDFOLIO_MODEL=compatible
+export WARDFOLIO_BASE_URL=http://127.0.0.1:8080/v1
+export WARDFOLIO_MODEL_ID=your-served-model
+npm start
+```
+
+For a remote server use HTTPS. If it requires a bearer token, set `WARDFOLIO_API_KEY` in the server environment. This adapter never borrows the xAI key. Only use fictional questions and cases. A local gateway may forward them to another service.
+
+The model selects source IDs. An unavailable server or invalid selection returns the app to keyword search for that question. Unset `WARDFOLIO_MODEL` and restart to restore the usual provider selection.
+
+With `WARDFOLIO_MODEL=compatible`, `npm run compare` also sends the full question set to the configured endpoint. This may incur charges.
+
+## Compare source selection methods
 
 `eval/questions.mjs` holds 17 fixed questions about the three synthetic cases, each with the source IDs a correct answer cites. Seven are paraphrased so that they share no keyword with the right source (for example, "Are the red cells smaller than normal?" for the MCV results, or "Which water tablet was the patient taking?" for a note that names a thiazide diuretic), and three ask about records that do not exist and should return nothing.
 
